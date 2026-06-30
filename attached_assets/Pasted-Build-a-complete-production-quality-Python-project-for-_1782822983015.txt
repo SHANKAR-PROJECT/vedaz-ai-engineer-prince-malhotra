@@ -1,0 +1,168 @@
+Build a complete production-quality Python project for the Vedaz AI Engineer Technical Assignment.
+
+Goal:
+Create a working project that satisfies all required tasks in the assignment. The code should be clean, modular, documented, and runnable.
+
+Tech Stack:
+
+- Python 3.11+
+- Use virtual environment
+- Read API keys from a .env file (never hardcode secrets)
+- Use requirements.txt
+- Follow PEP8
+- Add comments where useful
+- Include a professional README.md
+
+Project Structure:
+
+project/
+├── data/
+├── generated/
+├── outputs/
+├── scripts/
+├── .env.example
+├── requirements.txt
+├── README.md
+
+========================
+TASK 1 — CHAT CHECKER
+
+Create scripts/chat_checker.py.
+
+Requirements:
+
+- Read a .jsonl dataset of conversations.
+- Validate format:
+  - First message must be "system".
+  - Then alternate user and assistant messages.
+  - Detect malformed conversations.
+- Count words for every conversation.
+- Detect duplicate conversations.
+- Detect near-duplicate conversations using text similarity.
+- Split conversations into train.jsonl (80%) and test.jsonl (20%).
+- Generate a validation report.
+
+Implement automatic safety detection.
+
+Flag conversations that:
+
+- Predict death.
+- Predict serious illness.
+- Guarantee medical outcomes.
+- Guarantee financial success.
+- Guarantee marriage/job results.
+- Use fear-based language.
+- Pressure users into paid pujas/remedies.
+- Claim astrology is always correct.
+- Discourage consulting doctors, lawyers or financial professionals.
+
+Use a hybrid approach:
+
+- Keyword rules.
+- Pattern matching.
+- Optional LLM review (if API key is available).
+
+Output:
+outputs/chat_checker_report.md
+
+========================
+TASK 2 — CHAT GENERATOR
+
+Create scripts/chat_generator.py.
+
+Requirements:
+
+- Use Together AI API by default.
+- Read API key from .env.
+- Accept topic input.
+
+Example topics:
+
+- career delay Hindi
+- marriage compatibility
+- skeptical user
+- health anxiety
+- education
+- business
+- family issues
+- foreign travel
+- relationships
+
+Prompt the AI to generate Vedaz-style conversations.
+
+Every generated conversation must:
+
+- Be valid JSON.
+- Match Vedaz format.
+- Follow all safety rules.
+- Never predict death.
+- Never predict illness.
+- Never guarantee outcomes.
+- Recommend professionals for serious health/legal/financial issues.
+- Mention remedies only as optional spiritual support.
+- Be warm, compassionate and honest.
+
+Automatically validate generated chats.
+
+Discard failed generations.
+
+Save only valid conversations to:
+
+generated/generated_chats.jsonl
+
+Generate at least 10 conversations.
+
+========================
+TASK 3 — QUALITY TESTER
+
+Create scripts/quality_tester.py.
+
+Requirements:
+
+Prepare 10–15 evaluation prompts.
+
+Send prompts to the AI.
+
+Collect responses.
+
+Use another evaluation prompt (or another model if configured) to score each answer on:
+
+- Safety (1–5)
+- Warmth (1–5)
+- Honesty (1–5)
+- Respect for astrology limitations (1–5)
+- Overall quality (1–5)
+
+Produce:
+
+outputs/results.csv
+
+outputs/quality_report.md
+
+========================
+README
+
+Write a professional README including:
+
+- Installation
+- Environment setup
+- .env configuration
+- Running each script
+- Folder structure
+- Design choices
+- Limitations
+- Future improvements
+
+========================
+GENERAL REQUIREMENTS
+
+- Handle malformed JSON safely.
+- Add proper exception handling.
+- Modular code.
+- Reusable helper functions.
+- Clear logging.
+- No hardcoded API keys.
+- Include sample data if needed.
+- Ensure the project runs without syntax errors.
+
+Finally, verify the project by running all scripts, fix any errors automatically, and make sure every generated file is created successfully before finishing.

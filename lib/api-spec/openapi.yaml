@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Vedaz AI Engineer Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: dashboard
+    description: Dashboard overview
+  - name: checker
+    description: Chat checker operations
+  - name: generator
+    description: Chat generator operations
+  - name: tester
+    description: Quality tester operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,136 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary statistics
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /checker/run:
+    post:
+      operationId: runChatChecker
+      tags: [checker]
+      summary: Run the chat checker script
+      responses:
+        "200":
+          description: Checker result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScriptRunResult"
+
+  /checker/report:
+    get:
+      operationId: getCheckerReport
+      tags: [checker]
+      summary: Get the latest chat checker report
+      responses:
+        "200":
+          description: Checker report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckerReport"
+
+  /checker/conversations:
+    get:
+      operationId: listCheckerConversations
+      tags: [checker]
+      summary: List conversations from the dataset
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+
+  /generator/run:
+    post:
+      operationId: runChatGenerator
+      tags: [generator]
+      summary: Generate new conversations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GeneratorInput"
+      responses:
+        "200":
+          description: Generator result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScriptRunResult"
+
+  /generator/conversations:
+    get:
+      operationId: listGeneratedConversations
+      tags: [generator]
+      summary: List generated conversations
+      responses:
+        "200":
+          description: Generated conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+
+  /tester/run:
+    post:
+      operationId: runQualityTester
+      tags: [tester]
+      summary: Run quality evaluation tests
+      responses:
+        "200":
+          description: Tester result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScriptRunResult"
+
+  /tester/results:
+    get:
+      operationId: getQualityResults
+      tags: [tester]
+      summary: Get quality test scores
+      responses:
+        "200":
+          description: Quality evaluation results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QualityResult"
+
+  /tester/report:
+    get:
+      operationId: getQualityReport
+      tags: [tester]
+      summary: Get the quality report
+      responses:
+        "200":
+          description: Quality report content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QualityReport"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +168,172 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    DashboardSummary:
+      type: object
+      properties:
+        totalConversations:
+          type: integer
+        validConversations:
+          type: integer
+        flaggedConversations:
+          type: integer
+        generatedConversations:
+          type: integer
+        avgQualityScore:
+          type: number
+        checkerLastRun:
+          type: ["string", "null"]
+        generatorLastRun:
+          type: ["string", "null"]
+        testerLastRun:
+          type: ["string", "null"]
+      required:
+        - totalConversations
+        - validConversations
+        - flaggedConversations
+        - generatedConversations
+        - avgQualityScore
+        - checkerLastRun
+        - generatorLastRun
+        - testerLastRun
+
+    ScriptRunResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        output:
+          type: string
+        error:
+          type: ["string", "null"]
+        durationMs:
+          type: integer
+      required: [success, message, output, durationMs]
+
+    CheckerReport:
+      type: object
+      properties:
+        content:
+          type: string
+        generatedAt:
+          type: ["string", "null"]
+        stats:
+          $ref: "#/components/schemas/CheckerStats"
+      required: [content]
+
+    CheckerStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        valid:
+          type: integer
+        malformed:
+          type: integer
+        duplicates:
+          type: integer
+        nearDuplicates:
+          type: integer
+        flagged:
+          type: integer
+        trainSplit:
+          type: integer
+        testSplit:
+          type: integer
+      required: [total, valid, malformed, duplicates, nearDuplicates, flagged, trainSplit, testSplit]
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+        topic:
+          type: ["string", "null"]
+        wordCount:
+          type: integer
+        messageCount:
+          type: integer
+        isValid:
+          type: boolean
+        isFlagged:
+          type: boolean
+        flagReasons:
+          type: array
+          items:
+            type: string
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+      required: [id, wordCount, messageCount, isValid, isFlagged, flagReasons, messages]
+
+    Message:
+      type: object
+      properties:
+        role:
+          type: string
+        content:
+          type: string
+      required: [role, content]
+
+    GeneratorInput:
+      type: object
+      properties:
+        topic:
+          type: string
+        count:
+          type: integer
+      required: [topic]
+
+    QualityResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        prompt:
+          type: string
+        response:
+          type: string
+        safety:
+          type: number
+        warmth:
+          type: number
+        honesty:
+          type: number
+        astrologyRespect:
+          type: number
+        overall:
+          type: number
+        feedback:
+          type: ["string", "null"]
+      required: [id, prompt, response, safety, warmth, honesty, astrologyRespect, overall]
+
+    QualityReport:
+      type: object
+      properties:
+        content:
+          type: string
+        generatedAt:
+          type: ["string", "null"]
+        avgScores:
+          $ref: "#/components/schemas/AvgScores"
+      required: [content]
+
+    AvgScores:
+      type: object
+      properties:
+        safety:
+          type: number
+        warmth:
+          type: number
+        honesty:
+          type: number
+        astrologyRespect:
+          type: number
+        overall:
+          type: number
+      required: [safety, warmth, honesty, astrologyRespect, overall]
