@@ -12,17 +12,11 @@ const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"
 const vedazRoot = path.resolve(workspaceRoot, "vedaz-project");
 const scriptPath = path.join(vedazRoot, "scripts", "quality_tester.py");
 
-function parseAvgScores(results: QualityRow[]) {
-  if (!results.length) return { safety: 0, warmth: 0, honesty: 0, astrologyRespect: 0, overall: 0 };
-  const avg = (key: keyof QualityRow) =>
-    Math.round((results.reduce((s, r) => s + (parseFloat(String(r[key])) || 0), 0) / results.length) * 100) / 100;
-  return {
-    safety: avg("safety"),
-    warmth: avg("warmth"),
-    honesty: avg("honesty"),
-    astrologyRespect: avg("astrology_respect"),
-    overall: avg("overall"),
-  };
+const isVercel = !!process.env.VERCEL;
+const outputsDir = isVercel ? "/tmp/vedaz-outputs" : path.join(vedazRoot, "outputs");
+
+function ensureOutputsDir() {
+  if (!fs.existsSync(outputsDir)) fs.mkdirSync(outputsDir, { recursive: true });
 }
 
 interface QualityRow {
@@ -35,6 +29,19 @@ interface QualityRow {
   astrology_respect: string;
   overall: string;
   feedback?: string;
+}
+
+function parseAvgScores(results: QualityRow[]) {
+  if (!results.length) return { safety: 0, warmth: 0, honesty: 0, astrologyRespect: 0, overall: 0 };
+  const avg = (key: keyof QualityRow) =>
+    Math.round((results.reduce((s, r) => s + (parseFloat(String(r[key])) || 0), 0) / results.length) * 100) / 100;
+  return {
+    safety: avg("safety"),
+    warmth: avg("warmth"),
+    honesty: avg("honesty"),
+    astrologyRespect: avg("astrology_respect"),
+    overall: avg("overall"),
+  };
 }
 
 function parseCsv(filePath: string): QualityRow[] {
@@ -58,14 +65,15 @@ function parseCsv(filePath: string): QualityRow[] {
   });
 }
 
-router.post("/tester/run", (req, res) => {
+router.post("/tester/run", (_req, res) => {
+  ensureOutputsDir();
   const start = Date.now();
   const python = process.platform === "win32" ? "python" : "python3";
+  const env = { ...process.env, VEDAZ_OUTPUT_DIR: outputsDir };
 
-  execFile(python, [scriptPath], { cwd: vedazRoot, timeout: 180000 }, (err, stdout, stderr) => {
+  execFile(python, [scriptPath], { cwd: vedazRoot, timeout: 180000, env }, (err, stdout, stderr) => {
     const durationMs = Date.now() - start;
     if (err) {
-      req.log?.warn({ err }, "Tester script failed");
       res.json({
         success: false,
         message: "Quality tester failed",
@@ -86,7 +94,7 @@ router.post("/tester/run", (req, res) => {
 });
 
 router.get("/tester/results", (_req, res) => {
-  const csvPath = path.join(vedazRoot, "outputs", "results.csv");
+  const csvPath = path.join(outputsDir, "results.csv");
   const rows = parseCsv(csvPath);
 
   const results = rows.map((r, i) => ({
@@ -105,8 +113,8 @@ router.get("/tester/results", (_req, res) => {
 });
 
 router.get("/tester/report", (_req, res) => {
-  const reportPath = path.join(vedazRoot, "outputs", "quality_report.md");
-  const csvPath = path.join(vedazRoot, "outputs", "results.csv");
+  const reportPath = path.join(outputsDir, "quality_report.md");
+  const csvPath = path.join(outputsDir, "results.csv");
 
   if (!fs.existsSync(reportPath)) {
     res.json({
@@ -121,7 +129,6 @@ router.get("/tester/report", (_req, res) => {
   const mtime = fs.statSync(reportPath).mtime.toISOString();
   const rows = parseCsv(csvPath);
   const avgScores = parseAvgScores(rows);
-
   res.json({ content, generatedAt: mtime, avgScores });
 });
 

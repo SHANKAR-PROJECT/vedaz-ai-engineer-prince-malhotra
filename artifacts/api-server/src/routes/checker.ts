@@ -12,6 +12,14 @@ const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"
 const vedazRoot = path.resolve(workspaceRoot, "vedaz-project");
 const scriptPath = path.join(vedazRoot, "scripts", "chat_checker.py");
 
+// On Vercel the filesystem is read-only except /tmp
+const isVercel = !!process.env.VERCEL;
+const outputsDir = isVercel ? "/tmp/vedaz-outputs" : path.join(vedazRoot, "outputs");
+
+function ensureOutputsDir() {
+  if (!fs.existsSync(outputsDir)) fs.mkdirSync(outputsDir, { recursive: true });
+}
+
 function readJsonl(filePath: string): object[] {
   if (!fs.existsSync(filePath)) return [];
   const lines = fs.readFileSync(filePath, "utf-8").split("\n").filter(Boolean);
@@ -40,10 +48,12 @@ function parseCheckerStats(content: string) {
 }
 
 router.post("/checker/run", (req, res) => {
+  ensureOutputsDir();
   const start = Date.now();
   const python = process.platform === "win32" ? "python" : "python3";
+  const env = { ...process.env, VEDAZ_OUTPUT_DIR: outputsDir };
 
-  execFile(python, [scriptPath], { cwd: vedazRoot, timeout: 60000 }, (err, stdout, stderr) => {
+  execFile(python, [scriptPath], { cwd: vedazRoot, timeout: 60000, env }, (err, stdout, stderr) => {
     const durationMs = Date.now() - start;
     if (err) {
       req.log?.warn({ err }, "Checker script failed");
@@ -67,7 +77,7 @@ router.post("/checker/run", (req, res) => {
 });
 
 router.get("/checker/report", (_req, res) => {
-  const reportPath = path.join(vedazRoot, "outputs", "chat_checker_report.md");
+  const reportPath = path.join(outputsDir, "chat_checker_report.md");
   if (!fs.existsSync(reportPath)) {
     res.json({
       content: "No report yet. Run the Chat Checker to generate one.",
@@ -80,7 +90,6 @@ router.get("/checker/report", (_req, res) => {
   const content = fs.readFileSync(reportPath, "utf-8");
   const stats = parseCheckerStats(content);
   const mtime = fs.statSync(reportPath).mtime.toISOString();
-
   res.json({ content, generatedAt: mtime, stats });
 });
 

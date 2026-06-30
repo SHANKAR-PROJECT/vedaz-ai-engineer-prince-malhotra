@@ -10,6 +10,10 @@ const workspaceRoot = process.cwd().endsWith(path.join("artifacts", "api-server"
 
 const vedazRoot = path.resolve(workspaceRoot, "vedaz-project");
 
+const isVercel = !!process.env.VERCEL;
+const outputsDir = isVercel ? "/tmp/vedaz-outputs" : path.join(vedazRoot, "outputs");
+const generatedDir = isVercel ? "/tmp/vedaz-generated" : path.join(vedazRoot, "generated");
+
 function readJsonl(filePath: string): object[] {
   if (!fs.existsSync(filePath)) return [];
   const lines = fs.readFileSync(filePath, "utf-8").split("\n").filter(Boolean);
@@ -21,7 +25,7 @@ function readJsonl(filePath: string): object[] {
 }
 
 function parseCheckerStats() {
-  const report = path.join(vedazRoot, "outputs", "chat_checker_report.md");
+  const report = path.join(outputsDir, "chat_checker_report.md");
   if (!fs.existsSync(report)) return null;
   const content = fs.readFileSync(report, "utf-8");
   const extract = (label: string) => {
@@ -32,16 +36,12 @@ function parseCheckerStats() {
     total: extract("Total Conversations"),
     valid: extract("Valid Conversations"),
     malformed: extract("Malformed Conversations"),
-    duplicates: extract("Exact Duplicates"),
-    nearDuplicates: extract("Near-Duplicate Pairs"),
     flagged: extract("Safety-Flagged"),
-    train: extract("Train Split"),
-    test: extract("Test Split"),
   };
 }
 
 function parseQualityAvg() {
-  const csv = path.join(vedazRoot, "outputs", "results.csv");
+  const csv = path.join(outputsDir, "results.csv");
   if (!fs.existsSync(csv)) return null;
   const lines = fs.readFileSync(csv, "utf-8").split("\n").filter(Boolean);
   if (lines.length < 2) return null;
@@ -64,10 +64,7 @@ function getFileModTime(filePath: string): string | null {
 router.get("/dashboard/summary", (_req, res) => {
   const stats = parseCheckerStats();
   const avgQuality = parseQualityAvg() ?? 0;
-  const generated = readJsonl(path.join(vedazRoot, "generated", "generated_chats.jsonl"));
-  const checkerReport = path.join(vedazRoot, "outputs", "chat_checker_report.md");
-  const generatedFile = path.join(vedazRoot, "generated", "generated_chats.jsonl");
-  const qualityFile = path.join(vedazRoot, "outputs", "results.csv");
+  const generated = readJsonl(path.join(generatedDir, "generated_chats.jsonl"));
 
   res.json({
     totalConversations: stats?.total ?? 0,
@@ -75,9 +72,9 @@ router.get("/dashboard/summary", (_req, res) => {
     flaggedConversations: stats?.flagged ?? 0,
     generatedConversations: generated.length,
     avgQualityScore: avgQuality,
-    checkerLastRun: getFileModTime(checkerReport),
-    generatorLastRun: getFileModTime(generatedFile),
-    testerLastRun: getFileModTime(qualityFile),
+    checkerLastRun: getFileModTime(path.join(outputsDir, "chat_checker_report.md")),
+    generatorLastRun: getFileModTime(path.join(generatedDir, "generated_chats.jsonl")),
+    testerLastRun: getFileModTime(path.join(outputsDir, "results.csv")),
   });
 });
 

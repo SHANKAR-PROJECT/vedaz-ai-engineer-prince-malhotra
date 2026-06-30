@@ -38,7 +38,9 @@ logger = logging.getLogger(__name__)
 SCRIPT_DIR = Path(__file__).parent
 PROJECT_DIR = SCRIPT_DIR.parent
 DATA_DIR = PROJECT_DIR / "data"
-OUTPUTS_DIR = PROJECT_DIR / "outputs"
+# Allow output dir to be overridden via env var (e.g. Vercel uses /tmp)
+_output_dir_env = os.getenv("VEDAZ_OUTPUT_DIR")
+OUTPUTS_DIR = Path(_output_dir_env) if _output_dir_env else PROJECT_DIR / "outputs"
 OUTPUTS_DIR.mkdir(exist_ok=True)
 
 DATASET_PATH = DATA_DIR / "sample_conversations.jsonl"

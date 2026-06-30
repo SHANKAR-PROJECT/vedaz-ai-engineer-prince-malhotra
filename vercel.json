@@ -1,0 +1,23 @@
+{
+  "version": 2,
+  "buildCommand": "pnpm install --frozen-lockfile && pnpm --filter @workspace/api-spec run codegen && pnpm --filter @workspace/vedaz-dashboard run build",
+  "outputDirectory": "artifacts/vedaz-dashboard/dist/public",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "framework": null,
+  "build": {
+    "env": {
+      "PORT": "3000",
+      "BASE_PATH": "/"
+    }
+  },
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 60,
+      "includeFiles": "vedaz-project/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/(.*)", "destination": "/" }
+  ]
+}

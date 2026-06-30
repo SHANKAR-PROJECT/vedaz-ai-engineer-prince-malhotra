@@ -36,7 +36,9 @@ logger = logging.getLogger(__name__)
 
 SCRIPT_DIR = Path(__file__).parent
 PROJECT_DIR = SCRIPT_DIR.parent
-GENERATED_DIR = PROJECT_DIR / "generated"
+# Allow generated dir to be overridden via env var (e.g. Vercel uses /tmp)
+_generated_dir_env = os.getenv("VEDAZ_GENERATED_DIR")
+GENERATED_DIR = Path(_generated_dir_env) if _generated_dir_env else PROJECT_DIR / "generated"
 GENERATED_DIR.mkdir(exist_ok=True)
 
 OUTPUT_PATH = GENERATED_DIR / "generated_chats.jsonl"

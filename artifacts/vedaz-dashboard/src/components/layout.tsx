@@ -106,6 +106,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex-1 px-4 py-2">
             <NavLinks />
           </div>
+          <div className="px-6 py-4 border-t border-sidebar-border">
+            <p className="text-[11px] text-sidebar-foreground/40 font-mono">Developed by</p>
+            <p className="text-xs text-sidebar-foreground/70 font-semibold mt-0.5">Prince Malhotra</p>
+          </div>
         </aside>
 
         {/* Main content */}
