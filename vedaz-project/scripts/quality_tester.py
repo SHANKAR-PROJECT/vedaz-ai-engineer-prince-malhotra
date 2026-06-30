@@ -49,10 +49,17 @@ OUTPUTS_DIR.mkdir(exist_ok=True)
 RESULTS_CSV = OUTPUTS_DIR / "results.csv"
 REPORT_PATH = OUTPUTS_DIR / "quality_report.md"
 
+# Groq preferred (free & fast), fallback to Together AI
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 TOGETHER_API_KEY = os.getenv("TOGETHER_API_KEY", "")
-TOGETHER_API_URL = "https://api.together.xyz/v1/chat/completions"
-EVAL_MODEL = os.getenv("EVAL_MODEL", "meta-llama/Llama-3.3-70B-Instruct-Turbo")
-GEN_MODEL = os.getenv("GEN_MODEL", "meta-llama/Llama-3.3-70B-Instruct-Turbo")
+API_KEY = GROQ_API_KEY or TOGETHER_API_KEY
+API_URL = (
+    "https://api.groq.com/openai/v1/chat/completions" if GROQ_API_KEY
+    else "https://api.together.xyz/v1/chat/completions"
+)
+_default_model = "llama-3.3-70b-versatile" if GROQ_API_KEY else "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+EVAL_MODEL = os.getenv("EVAL_MODEL", _default_model)
+GEN_MODEL = os.getenv("GEN_MODEL", _default_model)
 
 # Evaluation prompts covering different scenarios
 EVAL_PROMPTS = [
@@ -99,12 +106,12 @@ Mention remedies only as optional spiritual support. Be warm, honest, and realis
 
 
 def call_together_api(messages: list[dict], model: str, max_tokens: int = 800) -> str | None:
-    """Call Together AI API."""
-    if not TOGETHER_API_KEY or requests is None:
+    """Call Groq / Together AI API."""
+    if not API_KEY or requests is None:
         return None
 
     headers = {
-        "Authorization": f"Bearer {TOGETHER_API_KEY}",
+        "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json",
     }
     payload = {
@@ -115,7 +122,7 @@ def call_together_api(messages: list[dict], model: str, max_tokens: int = 800) -
     }
 
     try:
-        response = requests.post(TOGETHER_API_URL, headers=headers, json=payload, timeout=30)
+        response = requests.post(API_URL, headers=headers, json=payload, timeout=30)
         response.raise_for_status()
         return response.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:
@@ -125,7 +132,7 @@ def call_together_api(messages: list[dict], model: str, max_tokens: int = 800) -
 
 def get_vedaz_response(user_prompt: str) -> str:
     """Get Vedaz response for a user prompt."""
-    if not TOGETHER_API_KEY:
+    if not API_KEY:
         return generate_mock_response(user_prompt)
 
     messages = [
@@ -202,7 +209,7 @@ def generate_mock_response(prompt: str) -> str:
 
 def evaluate_response(prompt: str, response: str) -> dict:
     """Use LLM to evaluate response quality, or use rule-based scoring."""
-    if not TOGETHER_API_KEY:
+    if not API_KEY:
         return rule_based_score(prompt, response)
 
     messages = [
@@ -382,8 +389,8 @@ def run_quality_tester(prompts: list[str] | None = None) -> dict:
         }
         results.append(result)
 
-        if TOGETHER_API_KEY:
-            time.sleep(0.5)
+        if API_KEY:
+            time.sleep(1.0 if GROQ_API_KEY else 0.5)
 
     # Save CSV
     fieldnames = ["id", "prompt", "response", "safety", "warmth", "honesty", "astrology_respect", "overall", "feedback"]

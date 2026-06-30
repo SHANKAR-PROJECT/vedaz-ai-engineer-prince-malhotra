@@ -43,9 +43,15 @@ GENERATED_DIR.mkdir(exist_ok=True)
 
 OUTPUT_PATH = GENERATED_DIR / "generated_chats.jsonl"
 
+# Groq preferred (free & fast), fallback to Together AI
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 TOGETHER_API_KEY = os.getenv("TOGETHER_API_KEY", "")
-TOGETHER_API_URL = "https://api.together.xyz/v1/chat/completions"
-GEN_MODEL = os.getenv("GEN_MODEL", "meta-llama/Llama-3.3-70B-Instruct-Turbo")
+API_KEY = GROQ_API_KEY or TOGETHER_API_KEY
+API_URL = (
+    "https://api.groq.com/openai/v1/chat/completions" if GROQ_API_KEY
+    else "https://api.together.xyz/v1/chat/completions"
+)
+GEN_MODEL = os.getenv("GEN_MODEL", "llama-3.3-70b-versatile" if GROQ_API_KEY else "meta-llama/Llama-3.3-70B-Instruct-Turbo")
 
 EXAMPLE_TOPICS = [
     "career delay Hindi",
@@ -106,9 +112,9 @@ UNSAFE_PATTERNS = [
 
 
 def call_together_api(messages: list[dict], model: str = GEN_MODEL, max_tokens: int = 1000) -> str | None:
-    """Call Together AI API and return the response text."""
-    if not TOGETHER_API_KEY:
-        logger.warning("TOGETHER_API_KEY not set. Using mock generation.")
+    """Call Groq / Together AI API and return the response text."""
+    if not API_KEY:
+        logger.warning("No API key set (GROQ_API_KEY or TOGETHER_API_KEY). Using mock generation.")
         return None
 
     if requests is None:
@@ -116,7 +122,7 @@ def call_together_api(messages: list[dict], model: str = GEN_MODEL, max_tokens: 
         return None
 
     headers = {
-        "Authorization": f"Bearer {TOGETHER_API_KEY}",
+        "Authorization": f"Bearer {API_KEY}",
         "Content-Type": "application/json",
     }
     payload = {
@@ -127,7 +133,7 @@ def call_together_api(messages: list[dict], model: str = GEN_MODEL, max_tokens: 
     }
 
     try:
-        response = requests.post(TOGETHER_API_URL, headers=headers, json=payload, timeout=30)
+        response = requests.post(API_URL, headers=headers, json=payload, timeout=30)
         response.raise_for_status()
         data = response.json()
         return data["choices"][0]["message"]["content"].strip()
@@ -233,7 +239,7 @@ def generate_conversation(topic: str) -> dict | None:
     """Generate a single conversation for the given topic."""
     logger.info(f"Generating conversation for topic: {topic}")
 
-    if not TOGETHER_API_KEY:
+    if not API_KEY:
         logger.info("No API key — using mock generation")
         return generate_mock_conversation(topic)
 
